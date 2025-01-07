@@ -4,8 +4,8 @@ import PositionRepository from "../../infra/repository/PositionRepository";
 import DistanceCalculator from "../../domain/service/DistanceCalculator";
 import Ride from "../../domain/entity/Ride";
 import AccountGateway from "../../infra/gateway/AccountGateway";
-import TransactionRepository from "../../infra/repository/TransactionRepository";
 import { inject } from "../../infra/di/Registry";
+import PaymentGateway from "../../infra/gateway/PaymentGateway";
 
 export default class GetRide {
 	@inject("accountGateway")
@@ -14,25 +14,27 @@ export default class GetRide {
 	rideRepository!: RideRepository;
 	@inject("positionRepository")
 	positionRepository!: PositionRepository;
-	@inject("transactionRepository")
-	transactionRepository!: TransactionRepository;
+	@inject("paymentGateway")
+	paymentGateway!: PaymentGateway;
 	
 	constructor () {
 	}
 	
 	async execute (rideId: string): Promise<Output> {
+		console.time("a");
 		const ride = await this.rideRepository.getRideById(rideId);
 		const passengerAccount = await this.accountGateway.getAccountById(ride.getPassengerId());
 		let distance;
 		let transaction;
 		if (ride.getStatus() === "completed") {
 			distance = ride.getDistance();
-			transaction = await this.transactionRepository.getTransactionByRideId(rideId);
+			transaction = await this.paymentGateway.getTransactionByRideId(rideId);
 		} else {
 			const positions = await this.positionRepository.listByRideId(rideId);
 			distance = DistanceCalculator.calculateDistanceBetweenPositions(positions)
 		}
-		
+		console.timeEnd("a");
+
 		return {
 			rideId: ride.getRideId(),
 			passengerId: ride.getPassengerId(),
@@ -46,7 +48,7 @@ export default class GetRide {
 			status: ride.getStatus(),
 			date: ride.date,
 			passengerName: passengerAccount.name,
-			transactionId: transaction?.getTransactionId(),
+			transactionId: transaction?.transactionId,
 			transactionAmount: transaction?.amount,
 			transactionStatus: transaction?.status
 		};

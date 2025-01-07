@@ -1,5 +1,6 @@
 import { inject } from "../../infra/di/Registry";
 import AccountGateway from "../../infra/gateway/AccountGateway";
+import Queue from "../../infra/queue/Queue";
 import RideRepository from "../../infra/repository/RideRepository";
 
 export default class AcceptRide {
@@ -7,6 +8,8 @@ export default class AcceptRide {
 	accountGateway!: AccountGateway;
 	@inject("rideRepository")
 	rideRepository!: RideRepository;
+	@inject("queue")
+	queue!: Queue;
 		
 	constructor () {
 	}
@@ -17,9 +20,9 @@ export default class AcceptRide {
 		const hasActiveRide = await this.rideRepository.hasActiveRideByDriverId(input.driverId);
 		if (hasActiveRide) throw new Error("Passenger already have an active ride");
 		const ride = await this.rideRepository.getRideById(input.rideId);
-		// mutation
 		ride.accept(input.driverId);
 		await this.rideRepository.updateRide(ride);
+		await this.queue.publish("rideAccepted", { rideId: ride.getRideId(), driverName: account.name });
 	}
 }
 

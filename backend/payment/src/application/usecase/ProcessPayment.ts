@@ -1,28 +1,23 @@
 import Transaction from "../../domain/entity/Transaction";
 import Registry, { inject } from "../../infra/di/Registry";
-import RideRepository from "../../infra/repository/RideRepository";
+import Queue from "../../infra/queue/Queue";
 import TransactionRepository from "../../infra/repository/TransactionRepository";
 
 export default class ProcessPayment {
-    @inject("rideRepository")
-    rideRepository!: RideRepository;
     @inject("transactionRepository")
     transactionRepository!: TransactionRepository;
+    @inject("queue")
+    queue!: Queue;
 
     constructor () {
     }
 
     async execute (input: Input): Promise<Output> {
         console.log("processPayment");
-        let amount;
-        if (!input.amount) {
-            const ride = await this.rideRepository.getRideById(input.rideId);
-            amount = ride.getFare();
-        } else {
-            amount = input.amount;
-        }
-        const transaction = Transaction.create(input.rideId, amount);
+        const transaction = Transaction.create(input.rideId, input.fare);
         await this.transactionRepository.saveTransaction(transaction);
+        // interação com gateways de pagamento
+        await this.queue.publish("paymentProcessed", { rideId: input.rideId, transactionId: transaction.getTransactionId(), amount: transaction.amount, status: transaction.status });
         return {
             transactionId: transaction.getTransactionId()
         }
@@ -31,7 +26,7 @@ export default class ProcessPayment {
 
 type Input = {
     rideId: string,
-    amount?: number
+    fare: number
 }
 
 type Output = {

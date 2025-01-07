@@ -1,6 +1,7 @@
 import Ride from "../../domain/entity/Ride";
 import { inject } from "../../infra/di/Registry";
 import AccountGateway from "../../infra/gateway/AccountGateway";
+import Queue from "../../infra/queue/Queue";
 import RideRepository from "../../infra/repository/RideRepository";
 
 export default class RequestRide {
@@ -8,6 +9,8 @@ export default class RequestRide {
 	accountGateway!: AccountGateway;
 	@inject("rideRepository")
 	rideRepository!: RideRepository;
+	@inject("queue")
+	queue!: Queue;
 
 	constructor () {
 	}
@@ -19,6 +22,7 @@ export default class RequestRide {
 		if (hasActiveRide) throw new Error("Passenger already have an active ride");
 		const ride = Ride.create(input.passengerId, input.fromLat, input.fromLong, input.toLat, input.toLong);
 		await this.rideRepository.saveRide(ride);
+		await this.queue.publish("rideRequested", { rideId: ride.getRideId(), passengerName: accountData.name });
 		return {
 			rideId: ride.getRideId()
 		}

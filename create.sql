@@ -42,3 +42,15 @@ create table ccca.transaction (
 	status text,
 	date timestamp
 );
+
+create table ccca.ride_projection (
+	ride_id uuid,
+	passenger_name text,
+	driver_name text,
+	fare numeric,
+	distance numeric,
+	status text,
+	transaction_id uuid,
+	transaction_amount numeric,
+	transaction_status text
+);

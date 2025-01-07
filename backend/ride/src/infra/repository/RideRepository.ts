@@ -52,6 +52,9 @@ export class RideRepositoryDatabase implements RideRepository  {
 	}
 
 	async updateRide (ride: Ride) {
+		// begin
 		await this.connection.query("update ccca.ride set status = $1, driver_id = $2, distance = $3, fare = $4 where ride_id = $5", [ride.getStatus(), ride.getDriverId(), ride.getDistance(), ride.getFare(), ride.getRideId()]);
+		// insert into ccca.message message body
+		// commit
 	}
 }
