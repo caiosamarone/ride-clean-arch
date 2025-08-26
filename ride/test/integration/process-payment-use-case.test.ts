@@ -4,6 +4,7 @@ import { UUID } from '../../src/domain/value-objects/UUID';
 import { PgPromiseAdapter } from '../../src/infra/database/pg-promise';
 import Registry from '../../src/infra/di/registry';
 import ORM from '../../src/infra/orm/ORM';
+import { PgPromiseRideRepository } from '../../src/infra/repository/pg-promise-ride-repository';
 import { PgPromiseTransactionRepository } from '../../src/infra/repository/pg-promise-transaction-repository';
 
 describe('ProcessPaymentUseCase', () => {
@@ -15,6 +16,10 @@ describe('ProcessPaymentUseCase', () => {
     Registry.getInstance().provide(
       'transactionRepository',
       new PgPromiseTransactionRepository()
+    );
+    Registry.getInstance().provide(
+      'rideRepository',
+      new PgPromiseRideRepository(connection)
     );
     const processPayment = new ProcessPaymentUseCase();
     const getTransaction = new GetTransactionUseCase();

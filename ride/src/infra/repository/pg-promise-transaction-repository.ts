@@ -1,8 +1,10 @@
 import { Transaction } from '../../domain/entity/transaction';
 import DatabaseConnection from '../database/pg-promise';
 import { inject } from '../di/registry';
-import ORM, { TransactionModel } from '../orm/ORM';
+
 import TransactionRepository from './transaction-repository';
+import { TransactionModel } from '../orm/transaction-model';
+import ORM from '../orm/ORM';
 
 export class PgPromiseTransactionRepository implements TransactionRepository {
   @inject('orm')

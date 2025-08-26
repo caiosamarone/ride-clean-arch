@@ -1,7 +1,8 @@
 import { Transaction } from '../../src/domain/entity/transaction';
 import { UUID } from '../../src/domain/value-objects/UUID';
 import { PgPromiseAdapter } from '../../src/infra/database/pg-promise';
-import ORM, { TransactionModel } from '../../src/infra/orm/ORM';
+import ORM from '../../src/infra/orm/ORM';
+import { TransactionModel } from '../../src/infra/orm/transaction-model';
 
 test('Deve inserir um registro num banco de dados', async () => {
   const connection = new PgPromiseAdapter();

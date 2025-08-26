@@ -7,6 +7,8 @@ import DatabaseConnection, {
   PgPromiseAdapter,
 } from '../../src/infra/database/pg-promise';
 import Registry from '../../src/infra/di/registry';
+import Mediator from '../../src/infra/mediator/mediator';
+import ORM from '../../src/infra/orm/ORM';
 import { PgPromiseTransactionRepository } from '../../src/infra/repository/pg-promise-transaction-repository';
 import { PositionRepository } from '../../src/infra/repository/position-repository';
 import { RideRepository } from '../../src/infra/repository/ride-repository';
@@ -16,7 +18,6 @@ let finishRideUseCase: FinishRideUseCase;
 let connection: DatabaseConnection;
 let positionRepository: PositionRepository;
 let rideRepository: RideRepository;
-let processRideUseCase: ProcessPaymentUseCase;
 
 function makePosition(
   positionId?: string,
@@ -37,7 +38,10 @@ function makePosition(
 describe('FinishRideUseCase', () => {
   beforeEach(() => {
     connection = new PgPromiseAdapter();
+    const mediator = new Mediator();
+    Registry.getInstance().provide('mediator', mediator);
     Registry.getInstance().provide('connection', connection);
+    Registry.getInstance().provide('orm', new ORM(connection));
     Registry.getInstance().provide(
       'transactionRepository',
       new PgPromiseTransactionRepository()
@@ -58,6 +62,9 @@ describe('FinishRideUseCase', () => {
       rideRepository,
       positionRepository
     );
+    mediator.register('rideCompleted', function (data: any) {
+      console.log('RIDE COMPLETED', data);
+    });
   });
 
   afterAll(() => {
@@ -83,6 +90,7 @@ describe('FinishRideUseCase', () => {
     expect(positionRepository.listByRideId).toHaveBeenCalledWith(
       ride.getRideId()
     );
+    await Promise.resolve();
     expect(rideRepository.update).toHaveBeenCalledWith(
       expect.objectContaining({
         id: expect.objectContaining({ value: id }),
@@ -124,6 +132,7 @@ describe('FinishRideUseCase', () => {
     expect(positionRepository.listByRideId).toHaveBeenCalledWith(
       ride.getRideId()
     );
+    await Promise.resolve();
     expect(rideRepository.update).toHaveBeenCalledWith(
       expect.objectContaining({
         id: expect.objectContaining({ value: id }),
@@ -165,6 +174,7 @@ describe('FinishRideUseCase', () => {
     expect(positionRepository.listByRideId).toHaveBeenCalledWith(
       ride.getRideId()
     );
+    await Promise.resolve();
     expect(rideRepository.update).toHaveBeenCalledWith(
       expect.objectContaining({
         id: expect.objectContaining({ value: id }),

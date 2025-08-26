@@ -1,4 +1,6 @@
 import { ValidationError } from '../../application/errors/validation-error';
+import Mediator from '../../infra/mediator/mediator';
+import { RideCompleted } from '../event/ride-completed';
 import DistanceCalculator from '../service/distance-calculator';
 import { FareCalculatorFactory } from '../service/fare-calculator';
 import { Coord } from '../value-objects/cood';
@@ -26,7 +28,7 @@ export type RideInput = {
   dateRide: Date;
 };
 
-export class Ride {
+export class Ride extends Mediator {
   private from: Coord;
   private to: Coord;
   private id: UUID;
@@ -46,6 +48,7 @@ export class Ride {
     private fare: number,
     private distance: number
   ) {
+    super();
     if (!passengerId) {
       throw new ValidationError('Invalid passenger ID');
     }
@@ -85,6 +88,8 @@ export class Ride {
         distance
       );
     }
+    const rideCompleted = new RideCompleted(this.getRideId());
+    this.notifyAll(rideCompleted);
   }
 
   static create(props: RideInput): Ride {
