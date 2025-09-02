@@ -9,6 +9,7 @@ import DatabaseConnection, {
 import Registry from '../../src/infra/di/registry';
 import Mediator from '../../src/infra/mediator/mediator';
 import ORM from '../../src/infra/orm/ORM';
+import Queue, { RabbitMQAdapter } from '../../src/infra/queue/queue';
 import { PgPromiseTransactionRepository } from '../../src/infra/repository/pg-promise-transaction-repository';
 import { PositionRepository } from '../../src/infra/repository/position-repository';
 import { RideRepository } from '../../src/infra/repository/ride-repository';
@@ -18,6 +19,7 @@ let finishRideUseCase: FinishRideUseCase;
 let connection: DatabaseConnection;
 let positionRepository: PositionRepository;
 let rideRepository: RideRepository;
+let queue: Queue;
 
 function makePosition(
   positionId?: string,
@@ -34,11 +36,21 @@ function makePosition(
     date ?? new Date()
   );
 }
+async function sleep(time: number) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve(true);
+    }, time);
+  });
+}
 
 describe('FinishRideUseCase', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     connection = new PgPromiseAdapter();
     const mediator = new Mediator();
+    queue = new RabbitMQAdapter();
+    await queue.connect();
+    Registry.getInstance().provide('queue', queue);
     Registry.getInstance().provide('mediator', mediator);
     Registry.getInstance().provide('connection', connection);
     Registry.getInstance().provide('orm', new ORM(connection));
@@ -67,8 +79,9 @@ describe('FinishRideUseCase', () => {
     });
   });
 
-  afterAll(() => {
+  afterAll(async () => {
     connection.close();
+    await queue.close();
   });
 
   it('should finish a ride in normal time', async () => {
@@ -85,6 +98,8 @@ describe('FinishRideUseCase', () => {
     await finishRideUseCase.execute({
       rideId: ride.getRideId(),
     });
+
+    await sleep(200);
 
     expect(rideRepository.get).toHaveBeenCalledWith(ride.getRideId());
     expect(positionRepository.listByRideId).toHaveBeenCalledWith(
@@ -128,6 +143,8 @@ describe('FinishRideUseCase', () => {
       rideId: ride.getRideId(),
     });
 
+    await sleep(200);
+
     expect(rideRepository.get).toHaveBeenCalledWith(ride.getRideId());
     expect(positionRepository.listByRideId).toHaveBeenCalledWith(
       ride.getRideId()
@@ -169,6 +186,7 @@ describe('FinishRideUseCase', () => {
     await finishRideUseCase.execute({
       rideId: ride.getRideId(),
     });
+    await sleep(200);
 
     expect(rideRepository.get).toHaveBeenCalledWith(ride.getRideId());
     expect(positionRepository.listByRideId).toHaveBeenCalledWith(
